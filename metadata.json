@@ -1,0 +1,7 @@
+{
+  "name": "ibdbay Enterprise ERP",
+  "description": "High-performance vehicle marketplace ERP/CRM (ibdbay Branding) featuring yard logistics, document compliance, and lead triage.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
