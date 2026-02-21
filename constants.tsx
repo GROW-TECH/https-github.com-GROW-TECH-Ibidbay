@@ -72,6 +72,7 @@ export const INITIAL_PRODUCTS: Product[] = [
 export const INITIAL_DEALS: DealRecord[] = [
   {
     id: 'D-1001',
+    product_id: 'p3',
     regNumber: 'DL-3C-AS-1234',
     purchaseDate: '2024-03-20',
     agreementDate: '2024-03-22',

@@ -260,6 +260,7 @@ export interface FollowUp {
 
 export interface DealRecord {
   id: string;
+  product_id?: string; // New field
   regNumber: string;
   purchaseDate: string;
   agreementDate: string;

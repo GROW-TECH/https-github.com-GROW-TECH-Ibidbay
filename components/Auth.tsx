@@ -12,9 +12,9 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const user = Api.auth.login(identifier, password);
+    const user = await Api.auth.login(identifier, password);
     if (user) {
       onLogin(user);
     } else {
@@ -22,8 +22,8 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
     }
   };
 
-  const handleAdminQuickLogin = () => {
-    const adminUser = Api.auth.login('admin', 'admin123');
+  const handleAdminQuickLogin = async () => {
+    const adminUser = await Api.auth.login('admin', 'admin123');
     if (adminUser) {
       onLogin(adminUser);
     }

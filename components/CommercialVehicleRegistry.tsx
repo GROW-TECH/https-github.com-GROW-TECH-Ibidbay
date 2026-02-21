@@ -26,51 +26,72 @@ const CommercialVehicleRegistry: React.FC = () => {
     remarks: ''
   });
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+
   useEffect(() => {
-    setLeads(Api.commercialVehicleLeads.list());
+    const loadLeads = async () => {
+      setLeads(await Api.commercialVehicleLeads.list());
+    };
+    loadLeads();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleEdit = (lead: CommercialVehicleLead) => {
+    setFormData(lead);
+    setEditingId(lead.id);
+    setShowAdd(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.name || !formData.mobileNo) {
       return alert("Name and Mobile No are mandatory fields.");
     }
 
-    const newLead: CommercialVehicleLead = {
-      ...formData as CommercialVehicleLead,
-      id: `CVL-${Date.now()}`,
-      createdAt: new Date().toISOString()
-    };
-
-    const updatedLeads = Api.commercialVehicleLeads.add(newLead);
-    setLeads(updatedLeads);
-    alert("Record saved successfully!");
-    
-    setShowAdd(false);
-    // Reset form
-    setFormData({
-      date: new Date().toISOString().split('T')[0],
-      reInvite: '',
-      name: '',
-      mobileNo: '',
-      email: '',
-      district: '',
-      place: '',
-      type: 'Buyer',
-      wheeler: '4',
-      vehicleNumber: '',
-      year: new Date().getFullYear(),
-      make: '',
-      vehicleName: '',
-      budget: 0,
-      remarks: ''
-    });
+    try {
+      if (editingId) {
+        const updatedLeads = await Api.commercialVehicleLeads.update(editingId, formData);
+        setLeads(updatedLeads);
+        alert("Record updated successfully!");
+      } else {
+        const newLead: CommercialVehicleLead = {
+          ...formData as CommercialVehicleLead,
+          id: `CVL-${Date.now()}`,
+          createdAt: new Date().toISOString()
+        };
+        const updatedLeads = await Api.commercialVehicleLeads.add(newLead);
+        setLeads(updatedLeads);
+        alert("Record saved successfully!");
+      }
+      
+      setShowAdd(false);
+      setEditingId(null);
+      // Reset form
+      setFormData({
+        date: new Date().toISOString().split('T')[0],
+        reInvite: '',
+        name: '',
+        mobileNo: '',
+        email: '',
+        district: '',
+        place: '',
+        type: 'Buyer',
+        wheeler: '4',
+        vehicleNumber: '',
+        year: new Date().getFullYear(),
+        make: '',
+        vehicleName: '',
+        budget: 0,
+        remarks: ''
+      });
+    } catch (error: any) {
+      alert(`Failed to save record: ${error.message}`);
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this record?")) {
-      const updated = Api.commercialVehicleLeads.delete(id);
+      const updated = await Api.commercialVehicleLeads.delete(id);
       setLeads(updated);
     }
   };
@@ -98,8 +119,8 @@ const CommercialVehicleRegistry: React.FC = () => {
       {showAdd ? (
         <form onSubmit={handleSubmit} className="bg-white p-10 rounded-[48px] border-2 border-slate-100 shadow-2xl animate-in slide-in-from-top-4">
           <div className="flex justify-between items-center mb-10 border-b border-slate-100 pb-4">
-            <h3 className="text-sm font-black uppercase text-black">MiniTruck & Tractor Registration Form</h3>
-            <button type="button" onClick={() => setShowAdd(false)} className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-black">Back to Registry</button>
+            <h3 className="text-sm font-black uppercase text-black">{editingId ? 'Edit' : 'Register'} MiniTruck & Tractor</h3>
+            <button type="button" onClick={() => { setShowAdd(false); setEditingId(null); }} className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-black">Back to Registry</button>
           </div>
           
           <div className="space-y-12">
@@ -193,9 +214,9 @@ const CommercialVehicleRegistry: React.FC = () => {
 
           <div className="mt-12 pt-8 border-t border-slate-100 flex gap-4">
             <button type="submit" className="flex-1 py-5 bg-black text-[#ffcb05] rounded-3xl text-[10px] font-black uppercase tracking-widest hover:bg-[#ed1c24] hover:text-white transition-all shadow-2xl">
-              Save Record
+              {editingId ? 'Update' : 'Save'} Record
             </button>
-            <button type="button" onClick={() => setShowAdd(false)} className="px-12 py-5 bg-slate-100 text-slate-400 rounded-3xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all">
+            <button type="button" onClick={() => { setShowAdd(false); setEditingId(null); }} className="px-12 py-5 bg-slate-100 text-slate-400 rounded-3xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all">
               Cancel
             </button>
           </div>
@@ -241,6 +262,7 @@ const CommercialVehicleRegistry: React.FC = () => {
                   <td className="px-6 py-5 text-emerald-600 font-black">₹{lead.budget.toLocaleString()}</td>
                   <td className="px-6 py-5 text-right" onClick={e => e.stopPropagation()}>
                     <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => handleEdit(lead)} className="p-2 bg-slate-100 rounded-xl hover:bg-black hover:text-white transition-all"><Icons.Edit /></button>
                       <button onClick={() => setSelectedLead(lead)} className="p-2 bg-slate-100 rounded-xl hover:bg-black hover:text-white transition-all"><Icons.Dashboard /></button>
                       <button onClick={() => handleDelete(lead.id)} className="p-2 bg-red-50 text-[#ed1c24] rounded-xl hover:bg-[#ed1c24] hover:text-white transition-all"><Icons.Delete /></button>
                     </div>

@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Order, Product, User } from '../types';
-import { getSalesAdvice } from '../services/gemini';
 
 interface DashboardProps {
   orders: Order[];
@@ -11,15 +10,18 @@ interface DashboardProps {
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ orders, products, users }) => {
-  const [aiAdvice, setAiAdvice] = useState<string>("Initializing iBitPay Logic...");
+  const [dbStatus, setDbStatus] = useState<'connecting' | 'connected' | 'error'>('connecting');
   
+  useEffect(() => {
+    fetch('/api/db-status')
+      .then(res => res.json())
+      .then(data => setDbStatus(data.status === 'connected' ? 'connected' : 'error'))
+      .catch(() => setDbStatus('error'));
+  }, []);
+
   const totalRevenue = orders.reduce((sum, ord) => sum + ord.amount, 0);
   const totalInventoryValue = products.reduce((sum, p) => sum + (p.price * p.stock), 0);
   const totalLeads = 124;
-
-  useEffect(() => {
-    getSalesAdvice(totalRevenue, orders.length).then(setAiAdvice);
-  }, [totalRevenue, orders.length]);
 
   const assetMix = [
     { name: 'Trucks', value: products.filter(p => p.type === 'TRUCK').length },
@@ -37,9 +39,22 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, products, users }) => {
           <h1 className="text-3xl font-black text-black tracking-tighter uppercase">Command Center</h1>
           <p className="text-slate-500 text-xs font-bold uppercase tracking-[0.2em] mt-1">iBitPay Real-time Monitoring</p>
         </div>
-        <div className="bg-black text-white px-4 py-2 rounded-xl flex items-center gap-3 text-[10px] font-black uppercase tracking-widest shadow-xl">
-          <div className="w-2 h-2 bg-[#ed1c24] rounded-full animate-pulse shadow-[0_0_10px_#ed1c24]"></div>
-          Accounting Synced
+        <div className="flex items-center gap-4">
+          <div className={`px-4 py-2 rounded-xl flex items-center gap-3 text-[10px] font-black uppercase tracking-widest shadow-xl transition-all ${
+            dbStatus === 'connected' ? 'bg-black text-white' : 
+            dbStatus === 'error' ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-500'
+          }`}>
+            <div className={`w-2 h-2 rounded-full animate-pulse shadow-lg ${
+              dbStatus === 'connected' ? 'bg-emerald-400 shadow-emerald-400/50' : 
+              dbStatus === 'error' ? 'bg-white shadow-white/50' : 'bg-slate-400'
+            }`}></div>
+            {dbStatus === 'connected' ? 'Live DB: xiadot.com' : 
+             dbStatus === 'error' ? 'DB Connection Failed' : 'Syncing DB...'}
+          </div>
+          <div className="bg-black text-white px-4 py-2 rounded-xl flex items-center gap-3 text-[10px] font-black uppercase tracking-widest shadow-xl">
+            <div className="w-2 h-2 bg-[#ed1c24] rounded-full animate-pulse shadow-[0_0_10px_#ed1c24]"></div>
+            Accounting Synced
+          </div>
         </div>
       </div>
 
@@ -60,8 +75,8 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, products, users }) => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
           <div className="flex justify-between items-center mb-8">
             <h3 className="text-[10px] font-black text-black uppercase tracking-[0.3em]">Cash Flow Trajectory</h3>
             <div className="flex gap-4">
@@ -86,31 +101,6 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, products, users }) => {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
-
-        <div className="bg-black rounded-3xl p-8 text-white flex flex-col relative overflow-hidden shadow-2xl">
-          <div className="relative z-10 flex flex-col h-full">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 bg-[#ed1c24] rounded-2xl flex items-center justify-center font-black text-sm shadow-[0_0_20px_#ed1c2455]">AI</div>
-              <div className="flex flex-col">
-                <span className="text-[10px] font-black text-[#ffcb05] uppercase tracking-widest">iBitPay Intel</span>
-                <span className="text-[8px] text-white/40 uppercase font-bold tracking-widest">Market Predictive Engine</span>
-              </div>
-            </div>
-            <p className="text-xl font-bold leading-snug italic mb-10 text-slate-200">"{aiAdvice}"</p>
-            <div className="mt-auto space-y-3">
-              <div className="bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-md">
-                 <p className="text-[9px] font-black text-white/40 uppercase tracking-widest mb-1">Risk Assessment</p>
-                 <div className="flex justify-between items-center">
-                    <p className="text-xs font-black text-[#ffcb05] uppercase">Optimized</p>
-                    <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
-                       <div className="w-3/4 h-full bg-[#ffcb05]"></div>
-                    </div>
-                 </div>
-              </div>
-            </div>
-          </div>
-          <div className="absolute top-0 right-0 w-48 h-48 bg-[#ed1c24]/10 rounded-full blur-[100px] -translate-y-24 translate-x-24"></div>
         </div>
       </div>
 

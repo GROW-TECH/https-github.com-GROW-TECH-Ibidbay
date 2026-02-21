@@ -60,7 +60,11 @@ const DealMaster: React.FC<DealMasterProps> = ({ deals, isAdmin, currentUserId, 
                 <span className="w-1.5 h-1.5 bg-[#ffcb05] rounded-full"></span>
                 Vehicle & Agreement Timeline
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <div className="space-y-1">
+                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Product ID</label>
+                  <input className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none text-xs font-bold focus:border-black transition-all" placeholder="e.g. p1" value={formData.product_id || ''} onChange={e => setFormData({...formData, product_id: e.target.value})} />
+                </div>
                 <div className="space-y-1">
                   <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Reg Number</label>
                   <input className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none text-xs font-bold focus:border-black transition-all" placeholder="e.g. DL-3C-AS-1234" value={formData.regNumber || ''} onChange={e => setFormData({...formData, regNumber: e.target.value})} />
@@ -305,6 +309,7 @@ const DealMaster: React.FC<DealMasterProps> = ({ deals, isAdmin, currentUserId, 
         <table className="w-full text-left min-w-[2000px]">
           <thead className="bg-slate-900 text-white/50 text-[8px] font-black uppercase tracking-widest">
             <tr>
+              <th className="px-6 py-5">PRODUCT ID</th>
               <th className="px-6 py-5">REG. NUMBER</th>
               <th className="px-6 py-5">PURCHASE / AGGRIMENT DATE</th>
               <th className="px-6 py-5">BUYER NAME / ADHAR NO.</th>
@@ -330,6 +335,7 @@ const DealMaster: React.FC<DealMasterProps> = ({ deals, isAdmin, currentUserId, 
                 onClick={() => setSelectedDeal(deal)}
                 className="hover:bg-slate-50 transition-all group cursor-pointer"
               >
+                <td className="px-6 py-5 text-slate-400">{deal.product_id || 'N/A'}</td>
                 <td className="px-6 py-5"><span className="px-2 py-1 bg-slate-100 border border-slate-200 rounded-lg text-black">{deal.regNumber}</span></td>
                 <td className="px-6 py-5">
                    <p className="text-slate-900">{deal.purchaseDate}</p>

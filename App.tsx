@@ -30,15 +30,41 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   
   // Data State
-  const [products, setProducts] = useState<Product[]>(Api.products.list());
-  const [users, setUsers] = useState<User[]>(Api.users.list());
-  const [orders, setOrders] = useState<Order[]>(Api.orders.list());
-  const [enquiries, setEnquiries] = useState<Enquiry[]>(Api.enquiries.list());
-  const [followups, setFollowups] = useState<FollowUp[]>(Api.followups.list());
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>(Api.attendance.list());
-  const [appointments, setAppointments] = useState<Appointment[]>(Api.appointments.list());
-  const [yards, setYards] = useState<Yard[]>(Api.yards.list());
-  const [deals, setDeals] = useState<DealRecord[]>(Api.deals.list());
+  const [products, setProducts] = useState<Product[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [followups, setFollowups] = useState<FollowUp[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [yards, setYards] = useState<Yard[]>([]);
+  const [deals, setDeals] = useState<DealRecord[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const [p, u, o, e, f, a, app, y, d] = await Promise.all([
+        Api.products.list(),
+        Api.users.list(),
+        Api.orders.list(),
+        Api.enquiries.list(),
+        Api.followups.list(),
+        Api.attendance.list(),
+        Api.appointments.list(),
+        Api.yards.list(),
+        Api.deals.list()
+      ]);
+      setProducts(p);
+      setUsers(u);
+      setOrders(o);
+      setEnquiries(e);
+      setFollowups(f);
+      setAttendance(a);
+      setAppointments(app);
+      setYards(y);
+      setDeals(d);
+    };
+    loadData();
+  }, []);
 
   const isAdmin = currentUser?.role === 'ADMIN';
   const isEmployee = currentUser?.role === 'EMPLOYEE' || currentUser?.role === 'MARKETING';
@@ -82,34 +108,33 @@ const App: React.FC = () => {
     return users.filter(u => u.id === currentUser?.id || activeBuyerIds.has(u.id) || activeDealBuyerIds.has(u.id));
   }, [users, isAdmin, currentUser, filteredFollowups, filteredDeals]);
 
-  useEffect(() => { 
-    Api.attendance.save(attendance); 
-  }, [attendance]);
 
   if (!currentUser) {
     return <Auth onLogin={setCurrentUser} />;
   }
 
-  const handleClockAction = (km: number) => {
+  const handleClockAction = async (km: number) => {
     const today = new Date().toISOString().split('T')[0];
     const existing = attendance.find(r => r.userId === currentUser.id && r.date === today);
     
-    if (!existing) {
-      const record: AttendanceRecord = { id: `AT-${Date.now()}`, userId: currentUser.id, userName: currentUser.name, date: today, clockIn: new Date().toLocaleTimeString(), startKm: km, petrolRate: 5 };
-      const updated = [record, ...attendance];
-      setAttendance(updated);
-      Api.attendance.save(updated);
-      alert("Shift Clocked-In successfully");
-    } else if (!existing.clockOut) {
-      const updated = attendance.map(r => r.id === existing.id ? { ...r, clockOut: new Date().toLocaleTimeString(), endKm: km } : r);
-      setAttendance(updated);
-      Api.attendance.save(updated);
-      alert("Shift Clocked-Out. KM logs calculated.");
+    try {
+      if (!existing) {
+        const record: AttendanceRecord = { id: `AT-${Date.now()}`, userId: currentUser.id, userName: currentUser.name, date: today, clockIn: new Date().toLocaleTimeString(), startKm: km, petrolRate: 5 };
+        const updated = await Api.attendance.add(record);
+        setAttendance(updated);
+        alert("Shift Clocked-In successfully");
+      } else if (!existing.clockOut) {
+        const updated = await Api.attendance.update(existing.id, { clockOut: new Date().toLocaleTimeString(), endKm: km });
+        setAttendance(updated);
+        alert("Shift Clocked-Out. KM logs calculated.");
+      }
+    } catch (error: any) {
+      alert(`Attendance action failed: ${error.message}`);
     }
   };
 
-  const approveOrder = (orderId: string) => {
-    const updated = Api.orders.updateStatus(orderId, 'COMPLETED');
+  const approveOrder = async (orderId: string) => {
+    const updated = await Api.orders.updateStatus(orderId, 'COMPLETED');
     setOrders(updated);
     alert("Enterprise Deal Finalized and Approved.");
   };
@@ -123,9 +148,9 @@ const App: React.FC = () => {
           deals={filteredDeals} 
           isAdmin={isAdmin} 
           currentUserId={currentUser.id}
-          onAdd={d => setDeals(Api.deals.add(d))}
-          onUpdate={(id, up) => setDeals(Api.deals.update(id, up))}
-          onDelete={id => setDeals(Api.deals.delete(id))}
+          onAdd={async d => setDeals(await Api.deals.add(d))}
+          onUpdate={async (id, up) => setDeals(await Api.deals.update(id, up))}
+          onDelete={async id => setDeals(await Api.deals.delete(id))}
         />
       );
       case 'add-seller': return <SellerLeadForm />;
@@ -140,9 +165,9 @@ const App: React.FC = () => {
         <InventoryManagement 
           products={products} 
           isAdmin={isAdmin} 
-          onAdd={p => setProducts(Api.products.add(p))} 
-          onUpdate={(id, up) => setProducts(Api.products.update(id, up))} 
-          onDelete={id => setProducts(Api.products.delete(id))} 
+          onAdd={async p => setProducts(await Api.products.add(p))} 
+          onUpdate={async (id, up) => setProducts(await Api.products.update(id, up))} 
+          onDelete={async id => setProducts(await Api.products.delete(id))} 
         />
       );
       case 'yard': return (
@@ -151,9 +176,9 @@ const App: React.FC = () => {
           products={products} 
           users={filteredUsers} 
           isAdmin={isAdmin} 
-          onAdd={y => setYards(Api.yards.add(y))}
-          onUpdate={(id, up) => setYards(Api.yards.update(id, up))}
-          onDelete={id => setYards(Api.yards.delete(id))}
+          onAdd={async y => setYards(await Api.yards.add(y))}
+          onUpdate={async (id, up) => setYards(await Api.yards.update(id, up))}
+          onDelete={async id => setYards(await Api.yards.delete(id))}
         />
       );
       case 'attendance': return <AttendanceModule user={currentUser} history={filteredAttendance} isAdmin={isAdmin} onClockAction={handleClockAction} />;
@@ -162,8 +187,8 @@ const App: React.FC = () => {
           appointments={filteredAppointments} 
           users={users} 
           isAdmin={isAdmin} 
-          onAdd={a => setAppointments(Api.appointments.add(a))} 
-          onDelete={id => setAppointments(Api.appointments.delete(id))} 
+          onAdd={async a => setAppointments(await Api.appointments.add(a))} 
+          onDelete={async id => setAppointments(await Api.appointments.delete(id))} 
         />
       );
       case 'insurance': return <InsuranceNode products={products} users={filteredUsers} isAdmin={isAdmin} />;
@@ -173,7 +198,7 @@ const App: React.FC = () => {
           products={products} 
           brands={Api.catalog.brands.list()} 
           categories={[]} 
-          onOrder={p => setOrders(Api.orders.create({ 
+          onOrder={async p => setOrders(await Api.orders.create({ 
             id: `IBD-${Date.now().toString(36).toUpperCase()}`, 
             buyerId: currentUser.id, 
             sellerId: p.sellerId, 
@@ -190,9 +215,9 @@ const App: React.FC = () => {
           users={filteredUsers} 
           products={products} 
           isAdmin={isAdmin} 
-          onAdd={u => setUsers(Api.users.add(u))} 
-          onUpdate={(id, up) => setUsers(Api.users.update(id, up))} 
-          onDelete={id => setUsers(Api.users.delete(id))} 
+          onAdd={async u => setUsers(await Api.users.add(u))} 
+          onUpdate={async (id, up) => setUsers(await Api.users.update(id, up))} 
+          onDelete={async id => setUsers(await Api.users.delete(id))} 
         />
       );
       case 'followups': return (
@@ -202,8 +227,8 @@ const App: React.FC = () => {
           enquiries={filteredEnquiries} 
           products={products} 
           isAdmin={isAdmin} 
-          onAdd={f => setFollowups(Api.followups.add(f))} 
-          onDelete={id => setFollowups(Api.followups.delete(id))} 
+          onAdd={async f => setFollowups(await Api.followups.add(f))} 
+          onDelete={async id => setFollowups(await Api.followups.delete(id))} 
           currentUserId={currentUser.id}
         />
       );

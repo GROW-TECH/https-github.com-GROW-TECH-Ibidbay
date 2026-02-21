@@ -48,10 +48,13 @@ const VehicleFinanceFollowupRegistry: React.FC = () => {
   });
 
   useEffect(() => {
-    setFollowups(Api.vehicleFinanceFollowups.list());
+    const loadData = async () => {
+      setFollowups(await Api.vehicleFinanceFollowups.list());
+    };
+    loadData();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.regNumber || !formData.buyerName || !formData.sellerName) {
@@ -64,55 +67,59 @@ const VehicleFinanceFollowupRegistry: React.FC = () => {
       createdAt: new Date().toISOString()
     };
 
-    const updatedFollowups = Api.vehicleFinanceFollowups.add(newFollowup);
-    setFollowups(updatedFollowups);
-    alert("Finance Follow-up record saved successfully!");
-    
-    setShowAdd(false);
-    // Reset form
-    setFormData({
-      regNumber: '',
-      activeStatus: 'Active',
-      type: '',
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: '',
-      agreementDate: '',
-      buyerName: '',
-      buyerNumber: '',
-      buyerDocumentIssued: '',
-      sellerName: '',
-      sellerNumber: '',
-      sellerDocumentIssued: '',
-      make: '',
-      vehicleName: '',
-      wheeler: '',
-      financeCompanyName: '',
-      district: '',
-      place: '',
-      interest: 0,
-      documentReceived: '',
-      contactName: '',
-      designation: '',
-      phoneNumber: '',
-      companyNumber: '',
-      email: '',
-      officeAddress: '',
-      idv: 0,
-      loanType: '',
-      model: '',
-      processTime: '',
-      documentsDetails: '',
-      buyerRemarks: '',
-      sellerRemarks: '',
-      financeRemarks: '',
-      commissionAmount: 0,
-      commissionStatus: 'Pending'
-    });
+    try {
+      const updatedFollowups = await Api.vehicleFinanceFollowups.add(newFollowup);
+      setFollowups(updatedFollowups);
+      alert("Finance Follow-up record saved successfully!");
+      
+      setShowAdd(false);
+      // Reset form
+      setFormData({
+        regNumber: '',
+        activeStatus: 'Active',
+        type: '',
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: '',
+        agreementDate: '',
+        buyerName: '',
+        buyerNumber: '',
+        buyerDocumentIssued: '',
+        sellerName: '',
+        sellerNumber: '',
+        sellerDocumentIssued: '',
+        make: '',
+        vehicleName: '',
+        wheeler: '',
+        financeCompanyName: '',
+        district: '',
+        place: '',
+        interest: 0,
+        documentReceived: '',
+        contactName: '',
+        designation: '',
+        phoneNumber: '',
+        companyNumber: '',
+        email: '',
+        officeAddress: '',
+        idv: 0,
+        loanType: '',
+        model: '',
+        processTime: '',
+        documentsDetails: '',
+        buyerRemarks: '',
+        sellerRemarks: '',
+        financeRemarks: '',
+        commissionAmount: 0,
+        commissionStatus: 'Pending'
+      });
+    } catch (error: any) {
+      alert(`Failed to save record: ${error.message}`);
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this record?")) {
-      const updated = Api.vehicleFinanceFollowups.delete(id);
+      const updated = await Api.vehicleFinanceFollowups.delete(id);
       setFollowups(updated);
     }
   };

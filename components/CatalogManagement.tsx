@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Brand, Model, VehicleType } from '../types';
 import { Api } from '../services/api';
 import { Icons } from '../constants';
@@ -9,28 +9,45 @@ interface CatalogProps {
 }
 
 const CatalogManagement: React.FC<CatalogProps> = ({ isAdmin }) => {
-  const [brands, setBrands] = useState<Brand[]>(Api.catalog.brands.list());
-  const [models, setModels] = useState<Model[]>(Api.catalog.models.list());
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [models, setModels] = useState<Model[]>([]);
   const [activeView, setActiveView] = useState<'BRANDS' | 'MODELS'>('BRANDS');
+
+  useEffect(() => {
+    const loadData = async () => {
+      const [b, m] = await Promise.all([
+        Api.catalog.brands.list(),
+        Api.catalog.models.list()
+      ]);
+      setBrands(b);
+      setModels(m);
+    };
+    loadData();
+  }, []);
 
   const [newBrand, setNewBrand] = useState<Partial<Brand>>({ category: 'CAR' });
   const [newModel, setNewModel] = useState<Partial<Model>>({});
 
   const vehicleTypes: VehicleType[] = ['TWO_WHEELER', 'CAR', 'TRUCK', 'LCV', 'SCV', 'BIKE', 'CONTAINER'];
 
-  const handleAddBrand = () => {
+  const handleAddBrand = async () => {
     if (!newBrand.name) return;
     const b: Brand = {
       id: 'brand-' + Date.now(),
       name: newBrand.name,
       category: newBrand.category as VehicleType
     };
-    const updated = Api.catalog.brands.add(b);
-    setBrands(updated);
-    setNewBrand({ category: 'CAR' });
+    try {
+      const updated = await Api.catalog.brands.add(b);
+      setBrands(updated);
+      setNewBrand({ category: 'CAR' });
+      alert("Brand added successfully!");
+    } catch (error: any) {
+      alert(`Failed to add brand: ${error.message}`);
+    }
   };
 
-  const handleAddModel = () => {
+  const handleAddModel = async () => {
     if (!newModel.name || !newModel.brandId) return;
     const m: Model = {
       id: 'model-' + Date.now(),
@@ -38,17 +55,22 @@ const CatalogManagement: React.FC<CatalogProps> = ({ isAdmin }) => {
       name: newModel.name,
       defaultSpecs: { engine: 'N/A', fuelType: 'Petrol' }
     };
-    const updated = Api.catalog.models.add(m);
-    setModels(updated);
-    setNewModel({});
+    try {
+      const updated = await Api.catalog.models.add(m);
+      setModels(updated);
+      setNewModel({});
+      alert("Model added successfully!");
+    } catch (error: any) {
+      alert(`Failed to add model: ${error.message}`);
+    }
   };
 
-  const deleteBrand = (id: string) => {
-    setBrands(Api.catalog.brands.delete(id));
+  const deleteBrand = async (id: string) => {
+    setBrands(await Api.catalog.brands.delete(id));
   };
 
-  const deleteModel = (id: string) => {
-    setModels(Api.catalog.models.delete(id));
+  const deleteModel = async (id: string) => {
+    setModels(await Api.catalog.models.delete(id));
   };
 
   return (

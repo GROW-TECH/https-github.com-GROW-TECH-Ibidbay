@@ -33,10 +33,30 @@ const save = (key: string, data: any) => {
   localStorage.setItem(key, JSON.stringify(data));
 };
 
+const apiFetch = async (endpoint: string, options?: RequestInit) => {
+  try {
+    const response = await fetch(`/api${endpoint}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'API Error');
+    }
+    return await response.json();
+  } catch (err: any) {
+    console.error('Fetch failed:', err);
+    throw err;
+  }
+};
+
 export const Api = {
   auth: {
-    login: (id: string, password?: string) => {
-      const users = Api.users.list();
+    login: async (id: string, password?: string) => {
+      const users = await Api.users.list();
       const user = users.find(u => u.phone === id || u.email === id);
       if (user && (!user.password || user.password === password)) {
         return user;
@@ -75,22 +95,27 @@ export const Api = {
     }
   },
   yards: {
-    list: () => get(KEYS.YARDS, INITIAL_YARDS) as Yard[],
-    add: (y: Yard) => {
-      const list = Api.yards.list();
-      const updated = [y, ...list];
-      save(KEYS.YARDS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/yards');
+      return (data && data.length > 0) ? data : get(KEYS.YARDS, INITIAL_YARDS) as Yard[];
     },
-    update: (id: string, updates: Partial<Yard>) => {
-      const updated = Api.yards.list().map(y => y.id === id ? { ...y, ...updates } : y);
-      save(KEYS.YARDS, updated);
-      return updated;
+    add: async (y: Yard) => {
+      await apiFetch('/yards', {
+        method: 'POST',
+        body: JSON.stringify(y)
+      });
+      return Api.yards.list();
     },
-    delete: (id: string) => {
-      const updated = Api.yards.list().filter(y => y.id !== id);
-      save(KEYS.YARDS, updated);
-      return updated;
+    update: async (id: string, updates: Partial<Yard>) => {
+      await apiFetch(`/yards/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.yards.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/yards/${id}`, { method: 'DELETE' });
+      return Api.yards.list();
     }
   },
   vehicles: {
@@ -103,221 +128,390 @@ export const Api = {
     getModelDetails: (modelName: string) => Api.catalog.models.list().find(m => m.name === modelName)
   },
   products: {
-    list: () => get(KEYS.PRODUCTS, INITIAL_PRODUCTS) as Product[],
-    add: (p: Product) => {
-      const list = Api.products.list();
-      const updated = [p, ...list];
-      save(KEYS.PRODUCTS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/products');
+      return (data && data.length > 0) ? data : get(KEYS.PRODUCTS, INITIAL_PRODUCTS) as Product[];
     },
-    update: (id: string, updates: Partial<Product>) => {
-      const updated = Api.products.list().map(p => p.id === id ? { ...p, ...updates } : p);
-      save(KEYS.PRODUCTS, updated);
-      return updated;
+    add: async (p: Product) => {
+      const data = await apiFetch('/products', {
+        method: 'POST',
+        body: JSON.stringify(p)
+      });
+      return Api.products.list();
     },
-    delete: (id: string) => {
-      const updated = Api.products.list().filter(p => p.id !== id);
-      save(KEYS.PRODUCTS, updated);
-      return updated;
+    update: async (id: string, updates: Partial<Product>) => {
+      const data = await apiFetch(`/products/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.products.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/products/${id}`, { method: 'DELETE' });
+      return Api.products.list();
     }
   },
   deals: {
-    list: () => get(KEYS.DEALS, INITIAL_DEALS) as DealRecord[],
-    add: (d: DealRecord) => {
-      const list = Api.deals.list();
-      const updated = [d, ...list];
-      save(KEYS.DEALS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/deals');
+      return (data && data.length > 0) ? data : get(KEYS.DEALS, INITIAL_DEALS) as DealRecord[];
     },
-    update: (id: string, updates: Partial<DealRecord>) => {
-      const updated = Api.deals.list().map(d => d.id === id ? { ...d, ...updates } : d);
-      save(KEYS.DEALS, updated);
-      return updated;
+    add: async (d: DealRecord) => {
+      await apiFetch('/deals', {
+        method: 'POST',
+        body: JSON.stringify(d)
+      });
+      return Api.deals.list();
     },
-    delete: (id: string) => {
-      const updated = Api.deals.list().filter(d => d.id !== id);
-      save(KEYS.DEALS, updated);
-      return updated;
+    update: async (id: string, updates: Partial<DealRecord>) => {
+      await apiFetch(`/deals/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.deals.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/deals/${id}`, { method: 'DELETE' });
+      return Api.deals.list();
     }
   },
   users: {
-    list: () => get(KEYS.USERS, INITIAL_USERS) as User[],
-    add: (u: User) => {
-      const list = Api.users.list();
-      const updated = [u, ...list];
-      save(KEYS.USERS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/users');
+      return (data && data.length > 0) ? data : get(KEYS.USERS, INITIAL_USERS) as User[];
     },
-    update: (id: string, updates: Partial<User>) => {
-      const updated = Api.users.list().map(u => u.id === id ? { ...u, ...updates } : u);
-      save(KEYS.USERS, updated);
-      return updated;
+    add: async (u: User) => {
+      await apiFetch('/users', {
+        method: 'POST',
+        body: JSON.stringify(u)
+      });
+      return Api.users.list();
     },
-    delete: (id: string) => {
-      const updated = Api.users.list().filter(u => u.id !== id);
-      save(KEYS.USERS, updated);
-      return updated;
+    update: async (id: string, updates: Partial<User>) => {
+      await apiFetch(`/users/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.users.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/users/${id}`, { method: 'DELETE' });
+      return Api.users.list();
     }
   },
   orders: {
-    list: () => get(KEYS.ORDERS, INITIAL_ORDERS) as Order[],
-    create: (o: Order) => {
-      const list = Api.orders.list();
-      const updated = [o, ...list];
-      save(KEYS.ORDERS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/orders');
+      return (data && data.length > 0) ? data : get(KEYS.ORDERS, INITIAL_ORDERS) as Order[];
     },
-    updateStatus: (id: string, status: Order['status']) => {
-      const updated = Api.orders.list().map(o => o.id === id ? { ...o, status } : o);
-      save(KEYS.ORDERS, updated);
-      return updated;
+    create: async (o: Order) => {
+      await apiFetch('/orders', {
+        method: 'POST',
+        body: JSON.stringify(o)
+      });
+      return Api.orders.list();
+    },
+    updateStatus: async (id: string, status: Order['status']) => {
+      await apiFetch(`/orders/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status })
+      });
+      return Api.orders.list();
     }
   },
   enquiries: {
-    list: () => get(KEYS.ENQUIRIES, INITIAL_ENQUIRIES) as Enquiry[],
+    list: async () => {
+      const data = await apiFetch('/enquiries');
+      return (data && data.length > 0) ? data : get(KEYS.ENQUIRIES, INITIAL_ENQUIRIES) as Enquiry[];
+    },
+    add: async (e: Enquiry) => {
+      await apiFetch('/enquiries', {
+        method: 'POST',
+        body: JSON.stringify(e)
+      });
+      return Api.enquiries.list();
+    },
+    update: async (id: string, updates: Partial<Enquiry>) => {
+      await apiFetch(`/enquiries/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.enquiries.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/enquiries/${id}`, { method: 'DELETE' });
+      return Api.enquiries.list();
+    }
   },
   followups: {
-    list: () => get(KEYS.FOLLOWUPS, INITIAL_FOLLOWUPS) as FollowUp[],
-    add: (f: FollowUp) => {
-      const list = Api.followups.list();
-      const updated = [f, ...list];
-      save(KEYS.FOLLOWUPS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/followups');
+      return (data && data.length > 0) ? data : get(KEYS.FOLLOWUPS, INITIAL_FOLLOWUPS) as FollowUp[];
     },
-    delete: (id: string) => {
-      const updated = Api.followups.list().filter(f => f.id !== id);
-      save(KEYS.FOLLOWUPS, updated);
-      return updated;
+    add: async (f: FollowUp) => {
+      await apiFetch('/followups', {
+        method: 'POST',
+        body: JSON.stringify(f)
+      });
+      return Api.followups.list();
+    },
+    update: async (id: string, updates: Partial<FollowUp>) => {
+      await apiFetch(`/followups/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.followups.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/followups/${id}`, { method: 'DELETE' });
+      return Api.followups.list();
     }
   },
   appointments: {
-    list: () => get(KEYS.APPOINTMENTS, INITIAL_APPOINTMENTS) as Appointment[],
-    add: (a: Appointment) => {
-      const list = Api.appointments.list();
-      const updated = [a, ...list];
-      save(KEYS.APPOINTMENTS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/appointments');
+      return (data && data.length > 0) ? data : get(KEYS.APPOINTMENTS, INITIAL_APPOINTMENTS) as Appointment[];
     },
-    delete: (id: string) => {
-      const updated = Api.appointments.list().filter(a => a.id !== id);
-      save(KEYS.APPOINTMENTS, updated);
-      return updated;
+    add: async (a: Appointment) => {
+      await apiFetch('/appointments', {
+        method: 'POST',
+        body: JSON.stringify(a)
+      });
+      return Api.appointments.list();
+    },
+    update: async (id: string, updates: Partial<Appointment>) => {
+      await apiFetch(`/appointments/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.appointments.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/appointments/${id}`, { method: 'DELETE' });
+      return Api.appointments.list();
     }
   },
   attendance: {
-    list: () => get(KEYS.ATTENDANCE, INITIAL_ATTENDANCE) as AttendanceRecord[],
-    save: (records: AttendanceRecord[]) => save(KEYS.ATTENDANCE, records)
+    list: async () => {
+      const data = await apiFetch('/attendance');
+      return (data && data.length > 0) ? data : get(KEYS.ATTENDANCE, INITIAL_ATTENDANCE) as AttendanceRecord[];
+    },
+    add: async (record: AttendanceRecord) => {
+      await apiFetch('/attendance', {
+        method: 'POST',
+        body: JSON.stringify(record)
+      });
+      return Api.attendance.list();
+    },
+    update: async (id: string, updates: Partial<AttendanceRecord>) => {
+      await apiFetch(`/attendance/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.attendance.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/attendance/${id}`, { method: 'DELETE' });
+      return Api.attendance.list();
+    }
   },
   sellerLeads: {
-    list: () => get(KEYS.SELLER_LEADS, []) as SellerLead[],
-    add: (lead: SellerLead) => {
-      const list = Api.sellerLeads.list();
-      const updated = [lead, ...list];
-      save(KEYS.SELLER_LEADS, updated);
-      return updated;
+    list: async () => {
+      try {
+        const data = await apiFetch('/seller_leads');
+        return (data && data.length > 0) ? data : get(KEYS.SELLER_LEADS, []) as SellerLead[];
+      } catch (err) {
+        return get(KEYS.SELLER_LEADS, []) as SellerLead[];
+      }
     },
-    delete: (id: string) => {
-      const updated = Api.sellerLeads.list().filter(l => l.id !== id);
-      save(KEYS.SELLER_LEADS, updated);
-      return updated;
+    add: async (lead: SellerLead) => {
+      // Remove 'to' field as it's not in the DB schema
+      const { to, ...dbLead } = lead as any;
+      await apiFetch('/seller_leads', {
+        method: 'POST',
+        body: JSON.stringify(dbLead)
+      });
+      return Api.sellerLeads.list();
+    },
+    update: async (id: string, updates: Partial<SellerLead>) => {
+      const { to, ...dbUpdates } = updates as any;
+      await apiFetch(`/seller_leads/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(dbUpdates)
+      });
+      return Api.sellerLeads.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/seller_leads/${id}`, { method: 'DELETE' });
+      return Api.sellerLeads.list();
     }
   },
   vehicleBuyerSeller: {
-    list: () => get(KEYS.VEHICLE_BUYER_SELLER, []) as VehicleBuyerSellerDetail[],
-    add: (detail: VehicleBuyerSellerDetail) => {
-      const list = Api.vehicleBuyerSeller.list();
-      const updated = [detail, ...list];
-      save(KEYS.VEHICLE_BUYER_SELLER, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/vehicle_buyer_seller');
+      return (data && data.length > 0) ? data : get(KEYS.VEHICLE_BUYER_SELLER, []) as VehicleBuyerSellerDetail[];
     },
-    delete: (id: string) => {
-      const updated = Api.vehicleBuyerSeller.list().filter(d => d.id !== id);
-      save(KEYS.VEHICLE_BUYER_SELLER, updated);
-      return updated;
+    add: async (detail: VehicleBuyerSellerDetail) => {
+      await apiFetch('/vehicle_buyer_seller', {
+        method: 'POST',
+        body: JSON.stringify(detail)
+      });
+      return Api.vehicleBuyerSeller.list();
+    },
+    update: async (id: string, updates: Partial<VehicleBuyerSellerDetail>) => {
+      await apiFetch(`/vehicle_buyer_seller/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.vehicleBuyerSeller.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/vehicle_buyer_seller/${id}`, { method: 'DELETE' });
+      return Api.vehicleBuyerSeller.list();
     }
   },
   commercialVehicleLeads: {
-    list: () => get(KEYS.COMMERCIAL_VEHICLE_LEADS, []) as CommercialVehicleLead[],
-    add: (lead: CommercialVehicleLead) => {
-      const list = Api.commercialVehicleLeads.list();
-      const updated = [lead, ...list];
-      save(KEYS.COMMERCIAL_VEHICLE_LEADS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/commercial_vehicle_leads');
+      return (data && data.length > 0) ? data : get(KEYS.COMMERCIAL_VEHICLE_LEADS, []) as CommercialVehicleLead[];
     },
-    delete: (id: string) => {
-      const updated = Api.commercialVehicleLeads.list().filter(l => l.id !== id);
-      save(KEYS.COMMERCIAL_VEHICLE_LEADS, updated);
-      return updated;
+    add: async (lead: CommercialVehicleLead) => {
+      await apiFetch('/commercial_vehicle_leads', {
+        method: 'POST',
+        body: JSON.stringify(lead)
+      });
+      return Api.commercialVehicleLeads.list();
+    },
+    update: async (id: string, updates: Partial<CommercialVehicleLead>) => {
+      await apiFetch(`/commercial_vehicle_leads/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.commercialVehicleLeads.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/commercial_vehicle_leads/${id}`, { method: 'DELETE' });
+      return Api.commercialVehicleLeads.list();
     }
   },
   heavyVehicleLeads: {
-    list: () => get(KEYS.HEAVY_VEHICLE_LEADS, []) as HeavyVehicleLead[],
-    add: (lead: HeavyVehicleLead) => {
-      const list = Api.heavyVehicleLeads.list();
-      const updated = [lead, ...list];
-      save(KEYS.HEAVY_VEHICLE_LEADS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/heavy_vehicle_leads');
+      return (data && data.length > 0) ? data : get(KEYS.HEAVY_VEHICLE_LEADS, []) as HeavyVehicleLead[];
     },
-    delete: (id: string) => {
-      const updated = Api.heavyVehicleLeads.list().filter(l => l.id !== id);
-      save(KEYS.HEAVY_VEHICLE_LEADS, updated);
-      return updated;
+    add: async (lead: HeavyVehicleLead) => {
+      await apiFetch('/heavy_vehicle_leads', {
+        method: 'POST',
+        body: JSON.stringify(lead)
+      });
+      return Api.heavyVehicleLeads.list();
+    },
+    update: async (id: string, updates: Partial<HeavyVehicleLead>) => {
+      await apiFetch(`/heavy_vehicle_leads/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.heavyVehicleLeads.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/heavy_vehicle_leads/${id}`, { method: 'DELETE' });
+      return Api.heavyVehicleLeads.list();
     }
   },
   powerTruckLeads: {
-    list: () => get(KEYS.POWER_TRUCK_LEADS, []) as PowerTruckLead[],
-    add: (lead: PowerTruckLead) => {
-      const list = Api.powerTruckLeads.list();
-      const updated = [lead, ...list];
-      save(KEYS.POWER_TRUCK_LEADS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/power_truck_leads');
+      return (data && data.length > 0) ? data : get(KEYS.POWER_TRUCK_LEADS, []) as PowerTruckLead[];
     },
-    delete: (id: string) => {
-      const updated = Api.powerTruckLeads.list().filter(l => l.id !== id);
-      save(KEYS.POWER_TRUCK_LEADS, updated);
-      return updated;
+    add: async (lead: PowerTruckLead) => {
+      await apiFetch('/power_truck_leads', {
+        method: 'POST',
+        body: JSON.stringify(lead)
+      });
+      return Api.powerTruckLeads.list();
+    },
+    update: async (id: string, updates: Partial<PowerTruckLead>) => {
+      await apiFetch(`/power_truck_leads/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.powerTruckLeads.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/power_truck_leads/${id}`, { method: 'DELETE' });
+      return Api.powerTruckLeads.list();
     }
   },
   fieldMarketingLeads: {
-    list: () => get(KEYS.FIELD_MARKETING_LEADS, []) as FieldMarketingLead[],
-    add: (lead: FieldMarketingLead) => {
-      const list = Api.fieldMarketingLeads.list();
-      const updated = [lead, ...list];
-      save(KEYS.FIELD_MARKETING_LEADS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/field_marketing_leads');
+      return (data && data.length > 0) ? data : get(KEYS.FIELD_MARKETING_LEADS, []) as FieldMarketingLead[];
     },
-    delete: (id: string) => {
-      const updated = Api.fieldMarketingLeads.list().filter(l => l.id !== id);
-      save(KEYS.FIELD_MARKETING_LEADS, updated);
-      return updated;
+    add: async (lead: FieldMarketingLead) => {
+      await apiFetch('/field_marketing_leads', {
+        method: 'POST',
+        body: JSON.stringify(lead)
+      });
+      return Api.fieldMarketingLeads.list();
+    },
+    update: async (id: string, updates: Partial<FieldMarketingLead>) => {
+      await apiFetch(`/field_marketing_leads/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.fieldMarketingLeads.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/field_marketing_leads/${id}`, { method: 'DELETE' });
+      return Api.fieldMarketingLeads.list();
     }
   },
   vehicleFinanceLeads: {
-    list: () => get(KEYS.VEHICLE_FINANCE_LEADS, []) as VehicleFinanceLead[],
-    add: (lead: VehicleFinanceLead) => {
-      const list = Api.vehicleFinanceLeads.list();
-      const updated = [lead, ...list];
-      save(KEYS.VEHICLE_FINANCE_LEADS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/vehicle_finance_leads');
+      return (data && data.length > 0) ? data : get(KEYS.VEHICLE_FINANCE_LEADS, []) as VehicleFinanceLead[];
     },
-    delete: (id: string) => {
-      const updated = Api.vehicleFinanceLeads.list().filter(l => l.id !== id);
-      save(KEYS.VEHICLE_FINANCE_LEADS, updated);
-      return updated;
+    add: async (lead: VehicleFinanceLead) => {
+      await apiFetch('/vehicle_finance_leads', {
+        method: 'POST',
+        body: JSON.stringify(lead)
+      });
+      return Api.vehicleFinanceLeads.list();
+    },
+    update: async (id: string, updates: Partial<VehicleFinanceLead>) => {
+      await apiFetch(`/vehicle_finance_leads/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.vehicleFinanceLeads.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/vehicle_finance_leads/${id}`, { method: 'DELETE' });
+      return Api.vehicleFinanceLeads.list();
     }
   },
   vehicleFinanceFollowups: {
-    list: () => get(KEYS.VEHICLE_FINANCE_FOLLOWUPS, []) as VehicleFinanceFollowup[],
-    add: (followup: VehicleFinanceFollowup) => {
-      const list = Api.vehicleFinanceFollowups.list();
-      const updated = [followup, ...list];
-      save(KEYS.VEHICLE_FINANCE_FOLLOWUPS, updated);
-      return updated;
+    list: async () => {
+      const data = await apiFetch('/vehicle_finance_followups');
+      return (data && data.length > 0) ? data : get(KEYS.VEHICLE_FINANCE_FOLLOWUPS, []) as VehicleFinanceFollowup[];
     },
-    delete: (id: string) => {
-      const updated = Api.vehicleFinanceFollowups.list().filter(f => f.id !== id);
-      save(KEYS.VEHICLE_FINANCE_FOLLOWUPS, updated);
-      return updated;
+    add: async (followup: VehicleFinanceFollowup) => {
+      await apiFetch('/vehicle_finance_followups', {
+        method: 'POST',
+        body: JSON.stringify(followup)
+      });
+      return Api.vehicleFinanceFollowups.list();
+    },
+    update: async (id: string, updates: Partial<VehicleFinanceFollowup>) => {
+      await apiFetch(`/vehicle_finance_followups/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      return Api.vehicleFinanceFollowups.list();
+    },
+    delete: async (id: string) => {
+      await apiFetch(`/vehicle_finance_followups/${id}`, { method: 'DELETE' });
+      return Api.vehicleFinanceFollowups.list();
     }
   }
 };

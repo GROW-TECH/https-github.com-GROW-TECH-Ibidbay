@@ -32,10 +32,14 @@ const VehicleFinanceRegistry: React.FC = () => {
   });
 
   useEffect(() => {
-    setLeads(Api.vehicleFinanceLeads.list());
+    const loadLeads = async () => {
+      const data = await Api.vehicleFinanceLeads.list();
+      setLeads(data);
+    };
+    loadLeads();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.companyName || !formData.contactName || !formData.phoneNumber) {
@@ -48,39 +52,43 @@ const VehicleFinanceRegistry: React.FC = () => {
       createdAt: new Date().toISOString()
     };
 
-    const updatedLeads = Api.vehicleFinanceLeads.add(newLead);
-    setLeads(updatedLeads);
-    alert("Vehicle Finance record saved successfully!");
-    
-    setShowAdd(false);
-    // Reset form
-    setFormData({
-      date: new Date().toISOString().split('T')[0],
-      activeStatus: 'Active',
-      type: 'Banking',
-      companyName: '',
-      contactName: '',
-      designation: '',
-      phoneNumber: '',
-      companyNumber: '',
-      email: '',
-      district: '',
-      place: '',
-      officeAddress: '',
-      processTime: '',
-      model: '',
-      loanType: '',
-      idv: 0,
-      interest: 0,
-      commission: 0,
-      documents: '',
-      remarks: ''
-    });
+    try {
+      const updatedLeads = await Api.vehicleFinanceLeads.add(newLead);
+      setLeads(updatedLeads);
+      alert("Vehicle Finance record saved successfully!");
+      
+      setShowAdd(false);
+      // Reset form
+      setFormData({
+        date: new Date().toISOString().split('T')[0],
+        activeStatus: 'Active',
+        type: 'Banking',
+        companyName: '',
+        contactName: '',
+        designation: '',
+        phoneNumber: '',
+        companyNumber: '',
+        email: '',
+        district: '',
+        place: '',
+        officeAddress: '',
+        processTime: '',
+        model: '',
+        loanType: '',
+        idv: 0,
+        interest: 0,
+        commission: 0,
+        documents: '',
+        remarks: ''
+      });
+    } catch (error: any) {
+      alert(`Failed to save record: ${error.message}`);
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this record?")) {
-      const updated = Api.vehicleFinanceLeads.delete(id);
+      const updated = await Api.vehicleFinanceLeads.delete(id);
       setLeads(updated);
     }
   };
