@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { FieldMarketingLead } from '../types';
 import { Api } from '../services/api';
-import { Icons } from '../constants';
+import { Icons, DISTRICT_CODES, VEHICLE_CODES, ROLE_CODES } from '../src/constants';
 
 const FieldMarketingRegistry: React.FC = () => {
   const [leads, setLeads] = useState<FieldMarketingLead[]>([]);
@@ -15,6 +15,10 @@ const FieldMarketingRegistry: React.FC = () => {
     mobile: '',
     email: '',
     district: '',
+    district_code: '',
+    vehicle_code: '',
+    role_code: '',
+    combined_code: '',
     area: '',
     roleType: '',
     vehicleType: 'car',
@@ -50,14 +54,36 @@ const FieldMarketingRegistry: React.FC = () => {
     }
 
     try {
+      // Auto-generate codes
+      const dCode = formData.district_code || DISTRICT_CODES[formData.district || ''] || 'XX';
+      
+      // Determine vehicle type for code
+      let vType = formData.vehicleType || 'CAR'; // Use the selected value directly
+      const vCode = formData.vehicle_code || VEHICLE_CODES[vType] || vType;
+
+      // Determine role for code
+      const rCode = formData.role_code || ROLE_CODES[formData.roleType || 'Buyer'] || 'BYR';
+
+      const combined = `${dCode}-${vCode}-${rCode}`;
+
       if (editingId) {
-        const updatedLeads = await Api.fieldMarketingLeads.update(editingId, formData);
+        const updatedLeads = await Api.fieldMarketingLeads.update(editingId, {
+          ...formData,
+          district_code: dCode,
+          vehicle_code: vCode,
+          role_code: rCode,
+          combined_code: combined
+        });
         setLeads(updatedLeads);
         alert("Field marketing record updated successfully!");
       } else {
         const newLead: FieldMarketingLead = {
           ...formData as FieldMarketingLead,
           id: `FML-${Date.now()}`,
+          district_code: dCode,
+          vehicle_code: vCode,
+          role_code: rCode,
+          combined_code: combined,
           createdAt: new Date().toISOString()
         };
         const updatedLeads = await Api.fieldMarketingLeads.add(newLead);
@@ -75,6 +101,10 @@ const FieldMarketingRegistry: React.FC = () => {
         mobile: '',
         email: '',
         district: '',
+        district_code: '',
+        vehicle_code: '',
+        role_code: '',
+        combined_code: '',
         area: '',
         roleType: '',
         vehicleType: 'car',
@@ -154,7 +184,11 @@ const FieldMarketingRegistry: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>District</label>
-                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
+                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value, district_code: DISTRICT_CODES[e.target.value] || ''})} />
+                </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>District Code</label>
+                  <input type="text" className={inputClass} placeholder="e.g. DH" value={formData.district_code} onChange={e => setFormData({...formData, district_code: e.target.value.toUpperCase()})} />
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>Area</label>
@@ -162,7 +196,11 @@ const FieldMarketingRegistry: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>Role Type</label>
-                  <input type="text" className={inputClass} placeholder="e.g. Owner, Manager" value={formData.roleType} onChange={e => setFormData({...formData, roleType: e.target.value})} />
+                  <select className={inputClass} value={formData.roleType} onChange={e => setFormData({...formData, roleType: e.target.value, role_code: ROLE_CODES[e.target.value] || ''})}>
+                    {Object.entries(ROLE_CODES).map(([name, code]) => (
+                      <option key={code} value={code}>{name}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </section>
@@ -177,12 +215,20 @@ const FieldMarketingRegistry: React.FC = () => {
                 <div className="space-y-1">
                   <label className={labelClass}>Vehicle Type</label>
                   <select className={inputClass} value={formData.vehicleType} onChange={e => setFormData({...formData, vehicleType: e.target.value as any})}>
-                    <option value="car">Car</option>
-                    <option value="auto">Auto</option>
-                    <option value="bike">Bike</option>
-                    <option value="jcbtrc">JCB/Tractor</option>
-                    <option value="cmc">Commercial</option>
-                    <option value="tnk">Tanker</option>
+                    <option value="CAR">Car</option>
+                    <option value="MTC">Bike/Motorcycle</option>
+                    <option value="MTK">Mini Truck</option>
+                    <option value="HTK">Heavy Truck</option>
+                    <option value="SIX">6 Wheeler Cargo</option>
+                    <option value="TIP">Tipper</option>
+                    <option value="TRC">Tractor</option>
+                    <option value="JCB/EXC">JCB/Excavator</option>
+                    <option value="AUT">Auto/3 Wheeler</option>
+                    <option value="BLD">Bulldozer</option>
+                    <option value="CMC">Concrete Mixer</option>
+                    <option value="EXC">Excavator</option>
+                    <option value="TNK">Tanker Truck</option>
+                    <option value="FLB">Flatbed Truck</option>
                   </select>
                 </div>
                 <div className="space-y-1">
@@ -235,6 +281,7 @@ const FieldMarketingRegistry: React.FC = () => {
                 <th className="px-6 py-5">DATE</th>
                 <th className="px-6 py-5">REVISIT</th>
                 <th className="px-6 py-5">NAME</th>
+                <th className="px-6 py-5">COMBINED CODE</th>
                 <th className="px-6 py-5">MOBILE</th>
                 <th className="px-6 py-5">DISTRICT / AREA</th>
                 <th className="px-6 py-5">VEHICLE TYPE</th>
@@ -249,6 +296,11 @@ const FieldMarketingRegistry: React.FC = () => {
                   <td className="px-6 py-5 text-slate-900">{lead.date}</td>
                   <td className="px-6 py-5 text-[#ed1c24]">{lead.revisitDate || 'N/A'}</td>
                   <td className="px-6 py-5 text-black font-black uppercase">{lead.name}</td>
+                  <td className="px-6 py-5">
+                    <span className="px-2 py-1 bg-black text-[#ffcb05] rounded-lg text-[8px] font-black tracking-widest">
+                      {lead.combined_code || 'N/A'}
+                    </span>
+                  </td>
                   <td className="px-6 py-5 text-slate-600">{lead.mobile}</td>
                   <td className="px-6 py-5 text-slate-600">
                     {lead.district} <span className="text-slate-300 mx-1">/</span> {lead.area}

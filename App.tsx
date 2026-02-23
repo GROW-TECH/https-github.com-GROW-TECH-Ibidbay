@@ -1,5 +1,13 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, createContext, useContext } from 'react';
+import { INITIAL_DISTRICT_CODES } from './constants';
+
+interface DistrictContextType {
+  districtCodes: Record<string, string>;
+  addDistrict: (name: string) => void;
+}
+
+export const DistrictContext = createContext<DistrictContextType | undefined>(undefined);
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import InventoryManagement from './components/InventoryManagement';
@@ -39,6 +47,26 @@ const App: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [yards, setYards] = useState<Yard[]>([]);
   const [deals, setDeals] = useState<DealRecord[]>([]);
+  const [districtCodes, setDistrictCodes] = useState<Record<string, string>>(INITIAL_DISTRICT_CODES);
+
+  const addDistrict = (name: string) => {
+    const generateCode = (districtName: string): string => {
+      let code = districtName.substring(0, 2).toUpperCase();
+      let counter = 0;
+      while (Object.values(districtCodes).includes(code)) {
+        code = districtName.substring(0, 1).toUpperCase() + String.fromCharCode('A'.charCodeAt(0) + counter);
+        counter++;
+        if (counter > 25) { // Prevent infinite loop for very long collisions
+          code = districtName.substring(0, 2).toUpperCase() + Math.random().toString(36).substring(2, 4).toUpperCase();
+          break;
+        }
+      }
+      return code;
+    };
+
+    const newCode = generateCode(name);
+    setDistrictCodes(prev => ({ ...prev, [name]: newCode }));
+  };
 
   useEffect(() => {
     const loadData = async () => {
@@ -274,7 +302,8 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans selection:bg-[#ffcb05] selection:text-black">
+    <DistrictContext.Provider value={{ districtCodes, addDistrict }}>
+      <div className="flex h-screen bg-slate-50 overflow-hidden font-sans selection:bg-[#ffcb05] selection:text-black">
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} userRole={currentUser.role} />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 flex-shrink-0 z-40">

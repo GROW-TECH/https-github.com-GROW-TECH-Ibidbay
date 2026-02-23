@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Appointment, User } from '../types';
-import { Icons } from '../constants';
+import { Icons } from '../src/constants';
 
 interface AppProps {
   appointments: Appointment[];

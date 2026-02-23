@@ -1,7 +1,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Order, Product, User } from '../types';
+import { Order, Product, User, VehicleType } from '../types';
+import { VEHICLE_TYPES } from '../src/constants';
 
 interface DashboardProps {
   orders: Order[];
@@ -24,10 +25,10 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, products, users }) => {
   const totalLeads = 124;
 
   const assetMix = [
-    { name: 'Trucks', value: products.filter(p => p.type === 'TRUCK').length },
     { name: 'Cars', value: products.filter(p => p.type === 'CAR').length },
-    { name: 'Two-Whl', value: products.filter(p => p.type === 'BIKE').length },
-    { name: 'Others', value: products.filter(p => p.type === 'CONTAINER').length },
+    { name: 'Bikes', value: products.filter(p => p.type === 'BIKE').length },
+    { name: 'Trucks', value: products.filter(p => ['MTK', 'HTK', 'SIX', 'TIP', 'TNK', 'FLB'].includes(p.type)).length },
+    { name: 'Others', value: products.filter(p => !['CAR', 'BIKE', 'MTK', 'HTK', 'SIX', 'TIP', 'TNK', 'FLB'].includes(p.type)).length },
   ];
 
   const COLORS = ['#ed1c24', '#ffcb05', '#000000', '#64748b'];
@@ -142,7 +143,9 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, products, users }) => {
                       <div className="flex items-center gap-2 mt-1">
                         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{p.brand}</p>
                         <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-                        <p className="text-[9px] font-bold text-[#ed1c24] uppercase tracking-widest">{p.type}</p>
+                        <p className="text-[9px] font-bold text-[#ed1c24] uppercase tracking-widest">
+                          {p.type}
+                        </p>
                       </div>
                     </div>
                   </div>

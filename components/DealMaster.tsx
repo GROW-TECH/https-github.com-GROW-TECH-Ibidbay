@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { DealRecord, User } from '../types';
-import { Icons } from '../constants';
+import { Icons } from '../src/constants';
 
 interface DealMasterProps {
   deals: DealRecord[];

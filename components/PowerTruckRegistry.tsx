@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { PowerTruckLead } from '../types';
 import { Api } from '../services/api';
-import { Icons } from '../constants';
+import { Icons, DISTRICT_CODES, VEHICLE_CODES, ROLE_CODES } from '../src/constants';
 
 const PowerTruckRegistry: React.FC = () => {
   const [leads, setLeads] = useState<PowerTruckLead[]>([]);
@@ -15,8 +15,13 @@ const PowerTruckRegistry: React.FC = () => {
     mobileNo: '',
     email: '',
     district: '',
+    district_code: '',
+    vehicle_code: '',
+    role_code: '',
+    combined_code: '',
     place: '',
     type: 'Tipper Buyer',
+    roleType: '',
     wheelerType: '6 Wheeler',
     vehicleNumber: '',
     yearFrom: new Date().getFullYear() - 5,
@@ -51,14 +56,40 @@ const PowerTruckRegistry: React.FC = () => {
     }
 
     try {
+      // Auto-generate codes
+      const dCode = formData.district_code || DISTRICT_CODES[formData.district || ''] || 'XX';
+      
+      // Determine vehicle type for code
+      let vType = 'TIP';
+      if (formData.type?.includes('JCB')) vType = 'JCB';
+      else if (formData.vehicleName?.toLowerCase().includes('bulldozer')) vType = 'BLD';
+      else if (formData.vehicleName?.toLowerCase().includes('mixer')) vType = 'CMC';
+      else if (formData.vehicleName?.toLowerCase().includes('excavator')) vType = 'EXC';
+      const vCode = formData.vehicle_code || VEHICLE_CODES[vType] || vType;
+
+      // Determine role for code
+      const rCode = formData.role_code || ROLE_CODES[formData.roleType || 'Buyer'] || 'BYR';
+
+      const combined = `${dCode}-${vCode}-${rCode}`;
+
       if (editingId) {
-        const updatedLeads = await Api.powerTruckLeads.update(editingId, formData);
+        const updatedLeads = await Api.powerTruckLeads.update(editingId, {
+          ...formData,
+          district_code: dCode,
+          vehicle_code: vCode,
+          role_code: rCode,
+          combined_code: combined
+        });
         setLeads(updatedLeads);
         alert("Record updated successfully!");
       } else {
         const newLead: PowerTruckLead = {
           ...formData as PowerTruckLead,
           id: `PTL-${Date.now()}`,
+          district_code: dCode,
+          vehicle_code: vCode,
+          role_code: rCode,
+          combined_code: combined,
           createdAt: new Date().toISOString()
         };
         const updatedLeads = await Api.powerTruckLeads.add(newLead);
@@ -76,6 +107,10 @@ const PowerTruckRegistry: React.FC = () => {
         mobileNo: '',
         email: '',
         district: '',
+        district_code: '',
+        vehicle_code: '',
+        role_code: '',
+        combined_code: '',
         place: '',
         type: 'Tipper Buyer',
         wheelerType: '6 Wheeler',
@@ -157,7 +192,11 @@ const PowerTruckRegistry: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>District</label>
-                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
+                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value, district_code: DISTRICT_CODES[e.target.value] || ''})} />
+                </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>District Code</label>
+                  <input type="text" className={inputClass} placeholder="e.g. DH" value={formData.district_code} onChange={e => setFormData({...formData, district_code: e.target.value.toUpperCase()})} />
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>Place</label>
@@ -172,6 +211,14 @@ const PowerTruckRegistry: React.FC = () => {
                     <option value="JCB Buyer">JCB Buyer</option>
                     <option value="JCB Seller">JCB Seller</option>
                     <option value="JCB Dealer">JCB Dealer</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>Role Type</label>
+                  <select className={inputClass} value={formData.roleType} onChange={e => setFormData({...formData, roleType: e.target.value, role_code: ROLE_CODES[e.target.value] || ''})}>
+                    {Object.entries(ROLE_CODES).map(([name, code]) => (
+                      <option key={code} value={code}>{name}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -251,6 +298,7 @@ const PowerTruckRegistry: React.FC = () => {
                 <th className="px-6 py-5">DATE</th>
                 <th className="px-6 py-5">RE-INVITE</th>
                 <th className="px-6 py-5">NAME</th>
+                <th className="px-6 py-5">COMBINED CODE</th>
                 <th className="px-6 py-5">MOBILE</th>
                 <th className="px-6 py-5">TYPE</th>
                 <th className="px-6 py-5">DISTRICT / PLACE</th>
@@ -265,6 +313,11 @@ const PowerTruckRegistry: React.FC = () => {
                   <td className="px-6 py-5 text-slate-900">{lead.date}</td>
                   <td className="px-6 py-5 text-[#ed1c24]">{lead.reInvite || 'N/A'}</td>
                   <td className="px-6 py-5 text-black font-black uppercase">{lead.name}</td>
+                  <td className="px-6 py-5">
+                    <span className="px-2 py-1 bg-black text-[#ffcb05] rounded-lg text-[8px] font-black tracking-widest">
+                      {lead.combined_code || 'N/A'}
+                    </span>
+                  </td>
                   <td className="px-6 py-5 text-slate-600">{lead.mobileNo}</td>
                   <td className="px-6 py-5">
                     <span className={`px-2 py-1 rounded-lg text-[8px] ${

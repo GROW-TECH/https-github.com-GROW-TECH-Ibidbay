@@ -22,6 +22,38 @@ async function startServer() {
     queueLimit: 0,
   });
 
+  // Initialize Database Columns
+  const initializeDatabase = async () => {
+    const tables = [
+      'seller_leads', 'vehicle_buyer_seller', 'commercial_vehicle_leads', 'heavy_vehicle_leads', 
+      'power_truck_leads', 'field_marketing_leads', 'vehicle_finance_leads', 'vehicle_finance_followups'
+    ];
+    
+    const columns = [
+      { name: 'district_code', type: 'VARCHAR(10)' },
+      { name: 'vehicle_code', type: 'VARCHAR(10)' },
+      { name: 'role_code', type: 'VARCHAR(10)' },
+      { name: 'combined_code', type: 'VARCHAR(50)' }
+    ];
+
+    for (const table of tables) {
+      for (const col of columns) {
+        try {
+          // Check if column exists
+          const [existing] = await pool.query(`SHOW COLUMNS FROM ${table} LIKE ?`, [col.name]);
+          if ((existing as any[]).length === 0) {
+            console.log(`Adding column ${col.name} to table ${table}`);
+            await pool.query(`ALTER TABLE ${table} ADD COLUMN ${col.name} ${col.type}`);
+          }
+        } catch (err) {
+          console.error(`Error adding column ${col.name} to ${table}:`, err);
+        }
+      }
+    }
+  };
+
+  await initializeDatabase();
+
   // Database Health Check
   app.get("/api/db-status", async (req, res) => {
     try {

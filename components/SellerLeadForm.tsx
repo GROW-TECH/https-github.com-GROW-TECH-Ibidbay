@@ -1,13 +1,15 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Fragment } from 'react';
 import { SellerLead } from '../types';
 import { Api } from '../services/api';
-import { Icons } from '../constants';
+import { Icons, DISTRICT_CODES, VEHICLE_CODES, ROLE_CODES } from '../src/constants';
 
 const SellerLeadForm: React.FC = () => {
   const [leads, setLeads] = useState<SellerLead[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [selectedLead, setSelectedLead] = useState<SellerLead | null>(null);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [leadToDelete, setLeadToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<SellerLead>>({
     date: new Date().toISOString().split('T')[0],
     revisit: '',
@@ -15,6 +17,10 @@ const SellerLeadForm: React.FC = () => {
     mobile: '',
     gmail: '',
     district: '',
+    district_code: '',
+    vehicle_code: '',
+    role_code: '',
+    combined_code: '',
     area: '',
     segment: '',
     vehicle: '',
@@ -51,14 +57,41 @@ const SellerLeadForm: React.FC = () => {
     }
 
     try {
+      // Auto-generate codes
+      const dCode = formData.district_code || DISTRICT_CODES[formData.district || ''] || 'XX';
+      
+      // Determine vehicle type for code
+      let vType = 'CAR';
+      const vInput = (formData.vehicleName || formData.vehicle || '').toLowerCase();
+      if (vInput.includes('bike')) vType = 'VC';
+      else if (vInput.includes('auto')) vType = 'AUT';
+      else if (vInput.includes('jcb')) vType = 'JCB';
+      else if (vInput.includes('truck')) vType = 'MTK';
+      const vCode = formData.vehicle_code || VEHICLE_CODES[vType] || vType;
+
+      // Determine role for code
+      const rCode = formData.role_code || ROLE_CODES['Seller'] || 'SLR';
+
+      const combined = `${dCode}-${vCode}-${rCode}`;
+
       if (editingId) {
-        const updatedLeads = await Api.sellerLeads.update(editingId, formData);
+        const updatedLeads = await Api.sellerLeads.update(editingId, {
+          ...formData,
+          district_code: dCode,
+          vehicle_code: vCode,
+          role_code: rCode,
+          combined_code: combined
+        });
         setLeads(updatedLeads);
         alert("Seller Lead updated successfully!");
       } else {
         const newLead: SellerLead = {
           ...formData as SellerLead,
           id: `SL-${Date.now()}`,
+          district_code: dCode,
+          vehicle_code: vCode,
+          role_code: rCode,
+          combined_code: combined,
           createdAt: new Date().toISOString()
         };
         const updatedLeads = await Api.sellerLeads.add(newLead);
@@ -76,6 +109,10 @@ const SellerLeadForm: React.FC = () => {
         mobile: '',
         gmail: '',
         district: '',
+        district_code: '',
+        vehicle_code: '',
+        role_code: '',
+        combined_code: '',
         area: '',
         segment: '',
         vehicle: '',
@@ -93,10 +130,17 @@ const SellerLeadForm: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this lead?")) {
-      const updated = await Api.sellerLeads.delete(id);
+  const handleDelete = (id: string) => {
+    setLeadToDelete(id);
+    setShowConfirmDialog(true);
+  };
+
+  const confirmDelete = async () => {
+    if (leadToDelete) {
+      const updated = await Api.sellerLeads.delete(leadToDelete);
       setLeads(updated);
+      setLeadToDelete(null);
+      setShowConfirmDialog(false);
     }
   };
 
@@ -104,7 +148,8 @@ const SellerLeadForm: React.FC = () => {
   const labelClass = "text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1 block";
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <Fragment>
+      <div className="space-y-6 animate-in fade-in duration-500">
       <header className="flex justify-between items-center">
         <div>
           <h2 className="text-3xl font-black text-black tracking-tighter uppercase">Seller Registry</h2>
@@ -157,7 +202,11 @@ const SellerLeadForm: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>District</label>
-                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
+                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value, district_code: DISTRICT_CODES[e.target.value] || ''})} />
+                </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>District Code</label>
+                  <input type="text" className={inputClass} placeholder="e.g. DH" value={formData.district_code} onChange={e => setFormData({...formData, district_code: e.target.value.toUpperCase()})} />
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>Area</label>
@@ -166,6 +215,14 @@ const SellerLeadForm: React.FC = () => {
                 <div className="space-y-1">
                   <label className={labelClass}>Segment</label>
                   <input type="text" className={inputClass} placeholder="Market Segment" value={formData.segment} onChange={e => setFormData({...formData, segment: e.target.value})} />
+                </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>Role Type</label>
+                  <select className={inputClass} value={formData.roleType} onChange={e => setFormData({...formData, roleType: e.target.value, role_code: ROLE_CODES[e.target.value] || ''})}>
+                    {Object.entries(ROLE_CODES).map(([name, code]) => (
+                      <option key={code} value={code}>{name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>Vehicle</label>
@@ -240,6 +297,7 @@ const SellerLeadForm: React.FC = () => {
                 <th className="px-6 py-5">DATE</th>
                 <th className="px-6 py-5">REVISIT DATE</th>
                 <th className="px-6 py-5">NAME</th>
+                <th className="px-6 py-5">COMBINED CODE</th>
                 <th className="px-6 py-5">MOBILE</th>
                 <th className="px-6 py-5">DISTRICT</th>
                 <th className="px-6 py-5">AREA</th>
@@ -255,6 +313,11 @@ const SellerLeadForm: React.FC = () => {
                   <td className="px-6 py-5 text-slate-900">{lead.date}</td>
                   <td className="px-6 py-5 text-[#ed1c24]">{lead.revisit || 'N/A'}</td>
                   <td className="px-6 py-5 text-black font-black uppercase">{lead.name}</td>
+                  <td className="px-6 py-5">
+                    <span className="px-2 py-1 bg-black text-[#ffcb05] rounded-lg text-[8px] font-black tracking-widest">
+                      {lead.combined_code || 'N/A'}
+                    </span>
+                  </td>
                   <td className="px-6 py-5 text-slate-600">{lead.mobile}</td>
                   <td className="px-6 py-5 text-slate-600">{lead.district}</td>
                   <td className="px-6 py-5 text-slate-400">{lead.area}</td>
@@ -377,7 +440,34 @@ const SellerLeadForm: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+
+      {/* Confirmation Dialog */}
+      {showConfirmDialog && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-md rounded-[48px] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+            <div className="p-10 border-b border-slate-100 bg-slate-50">
+              <h3 className="text-2xl font-black text-black uppercase tracking-tighter mb-2">Confirm Deletion</h3>
+              <p className="text-sm text-slate-500">Are you sure you want to delete this seller lead? This action cannot be undone.</p>
+            </div>
+            <div className="p-10 flex justify-end gap-4">
+              <button
+                onClick={() => setShowConfirmDialog(false)}
+                className="px-10 py-4 bg-slate-100 text-slate-400 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="px-10 py-4 bg-[#ed1c24] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all shadow-lg"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+    </Fragment>
   );
 };
 

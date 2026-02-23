@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { VehicleFinanceLead } from '../types';
 import { Api } from '../services/api';
-import { Icons } from '../constants';
+import { Icons, DISTRICT_CODES, VEHICLE_CODES, ROLE_CODES } from '../src/constants';
 
 const VehicleFinanceRegistry: React.FC = () => {
   const [leads, setLeads] = useState<VehicleFinanceLead[]>([]);
@@ -15,10 +15,15 @@ const VehicleFinanceRegistry: React.FC = () => {
     companyName: '',
     contactName: '',
     designation: '',
+    roleType: '',
     phoneNumber: '',
     companyNumber: '',
     email: '',
     district: '',
+    district_code: '',
+    vehicle_code: '',
+    role_code: '',
+    combined_code: '',
     place: '',
     officeAddress: '',
     processTime: '',
@@ -46,9 +51,30 @@ const VehicleFinanceRegistry: React.FC = () => {
       return alert("Company Name, Contact Name, and Phone Number are mandatory fields.");
     }
 
+    // Auto-generate codes
+    const dCode = formData.district_code || DISTRICT_CODES[formData.district || ''] || 'XX';
+    
+    // Determine vehicle type for code
+    let vType = 'CAR';
+    const vInput = (formData.model || '').toLowerCase();
+    if (vInput.includes('bike')) vType = 'VC';
+    else if (vInput.includes('auto')) vType = 'AUT';
+    else if (vInput.includes('jcb')) vType = 'JCB';
+    else if (vInput.includes('truck')) vType = 'MTK';
+    const vCode = formData.vehicle_code || VEHICLE_CODES[vType] || vType;
+
+    // Determine role for code
+    const rCode = formData.role_code || ROLE_CODES[formData.roleType || 'Financial/Loan Consultant'] || 'FNC';
+
+    const combined = `${dCode}-${vCode}-${rCode}`;
+
     const newLead: VehicleFinanceLead = {
       ...formData as VehicleFinanceLead,
       id: `VFL-${Date.now()}`,
+      district_code: dCode,
+      vehicle_code: vCode,
+      role_code: rCode,
+      combined_code: combined,
       createdAt: new Date().toISOString()
     };
 
@@ -70,6 +96,10 @@ const VehicleFinanceRegistry: React.FC = () => {
         companyNumber: '',
         email: '',
         district: '',
+        district_code: '',
+        vehicle_code: '',
+        role_code: '',
+        combined_code: '',
         place: '',
         officeAddress: '',
         processTime: '',
@@ -162,6 +192,14 @@ const VehicleFinanceRegistry: React.FC = () => {
                   <input type="text" className={inputClass} placeholder="e.g. Manager" value={formData.designation} onChange={e => setFormData({...formData, designation: e.target.value})} />
                 </div>
                 <div className="space-y-1">
+                  <label className={labelClass}>Role Type</label>
+                  <select className={inputClass} value={formData.roleType} onChange={e => setFormData({...formData, roleType: e.target.value, role_code: ROLE_CODES[e.target.value] || ''})}>
+                    {Object.entries(ROLE_CODES).map(([name, code]) => (
+                      <option key={code} value={code}>{name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
                   <label className={labelClass}>Phone Number</label>
                   <input type="text" className={inputClass} placeholder="Personal Phone" value={formData.phoneNumber} onChange={e => setFormData({...formData, phoneNumber: e.target.value})} />
                 </div>
@@ -175,7 +213,11 @@ const VehicleFinanceRegistry: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>District</label>
-                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
+                  <input type="text" className={inputClass} placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value, district_code: DISTRICT_CODES[e.target.value] || ''})} />
+                </div>
+                <div className="space-y-1">
+                  <label className={labelClass}>District Code</label>
+                  <input type="text" className={inputClass} placeholder="e.g. DH" value={formData.district_code} onChange={e => setFormData({...formData, district_code: e.target.value.toUpperCase()})} />
                 </div>
                 <div className="space-y-1">
                   <label className={labelClass}>Place</label>
@@ -254,6 +296,7 @@ const VehicleFinanceRegistry: React.FC = () => {
                 <th className="px-6 py-5">DATE</th>
                 <th className="px-6 py-5">STATUS</th>
                 <th className="px-6 py-5">COMPANY</th>
+                <th className="px-6 py-5">COMBINED CODE</th>
                 <th className="px-6 py-5">CONTACT</th>
                 <th className="px-6 py-5">PHONE</th>
                 <th className="px-6 py-5">TYPE</th>
@@ -274,6 +317,11 @@ const VehicleFinanceRegistry: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-6 py-5 text-black font-black uppercase">{lead.companyName}</td>
+                  <td className="px-6 py-5">
+                    <span className="px-2 py-1 bg-black text-[#ffcb05] rounded-lg text-[8px] font-black tracking-widest">
+                      {lead.combined_code || 'N/A'}
+                    </span>
+                  </td>
                   <td className="px-6 py-5 text-slate-600">{lead.contactName}</td>
                   <td className="px-6 py-5 text-slate-600">{lead.phoneNumber}</td>
                   <td className="px-6 py-5 uppercase">

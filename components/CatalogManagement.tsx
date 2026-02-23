@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Brand, Model, VehicleType } from '../types';
 import { Api } from '../services/api';
-import { Icons } from '../constants';
+import { Icons, VEHICLE_TYPES } from '../src/constants';
 
 interface CatalogProps {
   isAdmin: boolean;
@@ -27,8 +27,6 @@ const CatalogManagement: React.FC<CatalogProps> = ({ isAdmin }) => {
 
   const [newBrand, setNewBrand] = useState<Partial<Brand>>({ category: 'CAR' });
   const [newModel, setNewModel] = useState<Partial<Model>>({});
-
-  const vehicleTypes: VehicleType[] = ['TWO_WHEELER', 'CAR', 'TRUCK', 'LCV', 'SCV', 'BIKE', 'CONTAINER'];
 
   const handleAddBrand = async () => {
     if (!newBrand.name) return;
@@ -97,7 +95,7 @@ const CatalogManagement: React.FC<CatalogProps> = ({ isAdmin }) => {
                 value={newBrand.category}
                 onChange={e => setNewBrand({...newBrand, category: e.target.value as VehicleType})}
               >
-                {vehicleTypes.map(t => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}
+                {Object.values(VEHICLE_TYPES).filter(type => type !== VEHICLE_TYPES.ALL).map(type => <option key={type} value={type}>{type}</option>)}
               </select>
               <input 
                 type="text" placeholder="Brand Name (e.g. Toyota)" 
@@ -142,7 +140,9 @@ const CatalogManagement: React.FC<CatalogProps> = ({ isAdmin }) => {
             {activeView === 'BRANDS' ? brands.map(b => (
               <tr key={b.id} className="hover:bg-slate-50 group transition-all">
                 <td className="px-8 py-5 text-sm font-black uppercase">{b.name}</td>
-                <td className="px-8 py-5 text-[10px] font-black text-[#ed1c24] tracking-widest uppercase">{b.category}</td>
+                <td className="px-8 py-5 text-[10px] font-black text-[#ed1c24] tracking-widest uppercase">
+                  {b.category}
+                </td>
                 <td className="px-8 py-5 text-right">
                   {isAdmin && <button onClick={() => deleteBrand(b.id)} className="p-2 text-slate-300 hover:text-[#ed1c24] transition-colors"><Icons.Delete /></button>}
                 </td>

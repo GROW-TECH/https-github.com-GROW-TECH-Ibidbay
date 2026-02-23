@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Product, Brand, Category } from '../types';
-import { Icons } from '../constants';
+import { Icons } from '../src/constants';
 
 interface MarketplaceProps {
   products: Product[];

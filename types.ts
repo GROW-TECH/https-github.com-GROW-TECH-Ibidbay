@@ -7,6 +7,10 @@ export type FollowUpStatus = 'PLANNED' | 'COMPLETED' | 'NO_RESPONSE' | 'CANCELLE
 
 export interface VehicleFinanceFollowup {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   regNumber: string;
   activeStatus: string;
   type: string;
@@ -29,6 +33,7 @@ export interface VehicleFinanceFollowup {
   documentReceived: string;
   contactName: string;
   designation: string;
+  roleType?: string;
   phoneNumber: string;
   companyNumber: string;
   email: string;
@@ -48,12 +53,17 @@ export interface VehicleFinanceFollowup {
 
 export interface VehicleFinanceLead {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   activeStatus: 'Active' | 'Inactive';
   type: 'Banking' | 'Non-banking' | 'Microfinance' | 'Auto Finance' | 'Self';
   companyName: string;
   contactName: string;
   designation: string;
+  roleType?: string;
   phoneNumber: string;
   companyNumber: string;
   email: string;
@@ -73,6 +83,10 @@ export interface VehicleFinanceLead {
 
 export interface FieldMarketingLead {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   revisitDate: string;
   name: string;
@@ -93,6 +107,10 @@ export interface FieldMarketingLead {
 
 export interface PowerTruckLead {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   reInvite: string;
   name: string;
@@ -100,6 +118,7 @@ export interface PowerTruckLead {
   email: string;
   district: string;
   place: string;
+  roleType?: string;
   type: string; // Tipper Buyer/Seller/Dealer, JCB Buyer/Seller/Dealer
   wheelerType: string;
   vehicleNumber: string;
@@ -115,6 +134,10 @@ export interface PowerTruckLead {
 
 export interface HeavyVehicleLead {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   reInvite: string;
   name: string;
@@ -122,6 +145,7 @@ export interface HeavyVehicleLead {
   email: string;
   district: string;
   place: string;
+  roleType?: string;
   type: string; // 6 Wheeler Buyer/Seller/Dealer, Heavy Truck Buyer/Seller/Dealer
   wheelerType: string;
   vehicleNumber: string;
@@ -136,6 +160,10 @@ export interface HeavyVehicleLead {
 
 export interface CommercialVehicleLead {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   reInvite: string;
   name: string;
@@ -143,6 +171,7 @@ export interface CommercialVehicleLead {
   email: string;
   district: string;
   place: string;
+  roleType?: string;
   type: string; // Buyer/Seller
   wheeler: '3' | '4';
   vehicleNumber: string;
@@ -156,6 +185,10 @@ export interface CommercialVehicleLead {
 
 export interface VehicleBuyerSellerDetail {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   reInvite: string;
   name: string;
@@ -163,6 +196,7 @@ export interface VehicleBuyerSellerDetail {
   mailId: string;
   district: string;
   place: string;
+  roleType?: string;
   type: 'Bike-Buyer' | 'Bike-Seller' | 'Bike-Dealer' | 'Car-Buyer' | 'Car-Seller' | 'Car-Dealer';
   wheeler: '2' | '4';
   regNumber: string;
@@ -178,6 +212,10 @@ export interface VehicleBuyerSellerDetail {
 
 export interface SellerLead {
   id: string;
+  district_code?: string;
+  vehicle_code?: string;
+  role_code?: string;
+  combined_code?: string;
   date: string;
   revisit: string;
   name: string;
@@ -185,6 +223,7 @@ export interface SellerLead {
   gmail: string;
   district: string;
   area: string;
+  roleType?: string;
   segment: string;
   vehicle: string;
   rNumber: string;

@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { FollowUp, User, Enquiry, Product } from '../types';
-import { Icons } from '../constants';
+import { Icons } from '../src/constants';
 
 interface FollowUpProps {
   followups: FollowUp[];

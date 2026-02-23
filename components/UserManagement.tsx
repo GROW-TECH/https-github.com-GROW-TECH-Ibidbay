@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { User, Product } from '../types';
-import { Icons } from '../constants';
+import { Icons } from '../src/constants';
 
 interface UserProps {
   users: User[];

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Product, VehicleType, Brand, Model } from '../types';
-import { Icons, BRANDS, MODELS } from '../constants';
+import { Icons, BRANDS, MODELS, VEHICLE_TYPES } from '../src/constants';
 import { Api } from '../services/api';
 
 interface InventoryProps {
@@ -17,7 +17,7 @@ const InventoryManagement: React.FC<InventoryProps> = ({ products, onAdd, onUpda
   const [editingId, setEditingId] = useState<string | null>(null);
   
   // Form State
-  const [type, setType] = useState<VehicleType>('TWO_WHEELER');
+  const [type, setType] = useState<VehicleType>('CAR');
   const [brand, setBrand] = useState<string>('');
   const [model, setModel] = useState<string>('');
   const [price, setPrice] = useState<number>(0);
@@ -86,7 +86,7 @@ const InventoryManagement: React.FC<InventoryProps> = ({ products, onAdd, onUpda
   };
 
   const resetForm = () => {
-    setType('TWO_WHEELER');
+    setType('CAR');
     setPrice(0);
     setYear(2024);
     setYardId('');
@@ -136,9 +136,9 @@ const InventoryManagement: React.FC<InventoryProps> = ({ products, onAdd, onUpda
                 value={type} 
                 onChange={e => setType(e.target.value as VehicleType)}
               >
-                <option value="TWO_WHEELER">Two-Wheeler</option>
-                <option value="CAR">Car / SUV</option>
-                <option value="TRUCK">Commercial Truck</option>
+                {Object.values(VEHICLE_TYPES).filter(type => type !== VEHICLE_TYPES.ALL).map(type => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
               </select>
             </div>
 
@@ -217,7 +217,9 @@ const InventoryManagement: React.FC<InventoryProps> = ({ products, onAdd, onUpda
               <tr key={p.id} className="hover:bg-slate-50/80 transition-all group">
                 <td className="px-8 py-6">
                   <div className="flex flex-col">
-                    <span className="text-[8px] font-black text-[#ed1c24] uppercase tracking-widest mb-1">{p.type.replace('_',' ')}</span>
+                    <span className="text-[8px] font-black text-[#ed1c24] uppercase tracking-widest mb-1">
+                      {p.type}
+                    </span>
                     <span className="text-sm font-black text-black uppercase">{p.brand}</span>
                   </div>
                 </td>

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 // Removed InsuranceLead from imports as it is not exported from types.ts and not used in this file
 import { User, Product } from '../types';
-import { Icons } from '../constants';
+import { Icons } from '../src/constants';
 
 interface InsuranceProps {
   products: Product[];
